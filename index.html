@@ -68,7 +68,7 @@ header{padding-top:18px}
 <style>
 #knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 32px}
 .k{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:12px;align-items:center;border-top:1.5px solid var(--line);padding:6px 0}
-.k select{width:100%;padding:0 8px}.k button{padding:0 6px;font-size:14px}
+.k select{width:100%;padding:0 8px}.k :is(input,select):disabled{opacity:.4;cursor:not-allowed}.k button{padding:0 6px;font-size:14px}
 </style>
 <section><h2>Adjust it</h2><p>Lock what you like, and the button will only change the rest.</p><div id="knobs"></div></section>
 
@@ -302,7 +302,7 @@ for (const [k, label, a, b, s] of KN) {
   const c = s ? el('input', { type: 'range', min: a, max: b, step: s, id: 'k-' + k }) : el('select', { id: 'k-' + k }, ...Object.entries(a).map(([v, t]) => el('option', { value: v, textContent: t })));
   c.oninput = () => { if (!P) return; P[k] = s ? +c.value : c.value; hist[at] = clone(P); draw(); };
   const L = el('button', { textContent: 'Lock', ariaLabel: 'Lock ' + label }); L.setAttribute('aria-pressed', 'false');
-  L.onclick = () => { lock.has(k) ? lock.delete(k) : lock.add(k); const on = lock.has(k); L.setAttribute('aria-pressed', on); L.textContent = on ? 'Locked' : 'Lock'; };
+  L.onclick = () => { lock.has(k) ? lock.delete(k) : lock.add(k); const on = lock.has(k); L.setAttribute('aria-pressed', on); L.textContent = on ? 'Locked' : 'Lock'; c.disabled = on; };
   $('knobs').append(el('div', { className: 'k' }, el('label', { htmlFor: 'k-' + k, textContent: label }), c, L));
 }
 $('wall').append(...WALL.map(t => el('span', { textContent: t })));

@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Website kit: a ZIP with Regular, Bold, Italic and Bold Italic in WOFF2, split by script, with CSS, a demo page and the licence.
 
+### Fixed
+
+- A locked setting can no longer be moved or changed until it is unlocked.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added
