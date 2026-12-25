@@ -27,7 +27,7 @@ jobs:
           mkdir _site
           cp -r index.html engine.js webfont.mjs vendor base LICENSE THIRD_PARTY_NOTICES.md _site/
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
