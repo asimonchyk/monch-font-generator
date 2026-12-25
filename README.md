@@ -8,6 +8,12 @@ Press one button and get a typeface that didn't exist a second ago. The generato
 
 It runs entirely in the browser as a static page, with no build step and no server code.
 
+## Demo
+
+[![Generating twenty random fonts, then downloading the last one as a TTF](docs/demo.gif)](docs/demo.mp4)
+
+[Watch the 20-second video in full quality](docs/demo.mp4) (MP4, no sound).
+
 ## What it does
 
 - **Covers 149,737 characters**, every visible one in Unicode 15.1: Latin, Cyrillic, Arabic, Indic scripts, Chinese, Japanese, Korean, emoji, hieroglyphs, SignWriting and more, all in the same style.
