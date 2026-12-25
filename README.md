@@ -1,5 +1,7 @@
 # Monch Font Generator
 
+**[Open the live app](https://asimonchyk.github.io/monch-font-generator/)**
+
 Press one button and get a typeface that didn't exist a second ago. The generator redraws the outlines of open fonts with a random recipe, shows the result as a type specimen, and saves it as installable TrueType files.
 
 ![A generated font on the specimen page](docs/screenshot.png)
