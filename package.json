@@ -1,0 +1,22 @@
+{
+  "name": "monch-font-generator",
+  "version": "1.0.0",
+  "description": "Browser tool that invents a new typeface on every click and saves it as TrueType files covering Unicode 15.1.",
+  "private": true,
+  "license": "MIT",
+  "author": "Aliaksandr Simonchyk (https://github.com/asimonchyk)",
+  "homepage": "https://github.com/asimonchyk/monch-font-generator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asimonchyk/monch-font-generator.git"
+  },
+  "bugs": "https://github.com/asimonchyk/monch-font-generator/issues",
+  "scripts": {
+    "start": "npx --yes serve@14 -l 8080 .",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["font", "font-generator", "typeface", "truetype", "unicode", "typography"]
+}

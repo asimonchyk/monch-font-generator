@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+_site/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local settings
+.claude/
+
+# Fonts saved while testing (the base fonts in base/ are kept)
+/*.ttf

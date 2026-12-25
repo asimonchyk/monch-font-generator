@@ -1,0 +1,24 @@
+name: Bug report
+description: The page fails, a character looks wrong, or a saved font does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Name the characters affected. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: style
+    attributes:
+      label: Style
+      description: The font name, its description line and the settings under "Adjust it".
+  - type: input
+    id: env
+    attributes:
+      label: Browser and OS
+      description: If an installed font fails, also name the app you used it in.
+      placeholder: Chrome on Windows 11
+    validations:
+      required: true

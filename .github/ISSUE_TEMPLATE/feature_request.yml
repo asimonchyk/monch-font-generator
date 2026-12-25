@@ -1,0 +1,10 @@
+name: Suggestion
+description: Suggest a style control, effect or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should change, and what would you use it for?
+    validations:
+      required: true

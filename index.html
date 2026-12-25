@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Random font generator</title>
+<meta name="description" content="A tool that invents a new typeface every time you press one big button. It redraws letters for the world's writing systems, from Latin, Cyrillic and Arabic to Chinese, emoji and hieroglyphs, shows them as a colourful type specimen, and saves them as TrueType files. Also a font maker, typeface randomizer and Unicode character browser with style sliders, locks, history and saved fonts.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--a:#ffd23f;--b:#1c1503;--bg:light-dark(var(--a),var(--b));--ink:light-dark(var(--b),var(--a));--soft:color-mix(in srgb,var(--ink) 14%,var(--bg));--line:color-mix(in srgb,var(--ink) 34%,var(--bg));--ff:'Onest'}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+section,header{padding:28px max(4vw,16px);max-width:1360px;margin:auto}
+h2{font-size:26px;line-height:1.1;font-weight:600;margin:0 0 6px}p{margin:0 0 16px;max-width:66ch}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:transparent;cursor:pointer}
+option{background:var(--bg);color:var(--ink)}
+button:hover:not(:disabled),button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+input[type=range]{accent-color:var(--ink);width:100%;height:44px;margin:0}
+.f{font-family:var(--ff),Onest,sans-serif;font-synthesis:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-top:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.top h1{font-size:18px;font-weight:600;margin:0}
+.top div{display:flex;gap:8px}
+#name{font-size:clamp(50px,13vw,190px);line-height:1.25;margin:4px 0 0;white-space:nowrap;padding-block:.02em;transform-origin:0 50%}
+#recipe{font-size:18px;margin:0 0 18px;min-height:1.5em}
+#wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16%,120px),1fr));border-top:1.5px solid var(--ink);font-size:clamp(36px,6.6vw,84px);line-height:1.5;text-align:center}
+#wall span{border-bottom:1.5px solid var(--line);padding:.1em 0;overflow:hidden;white-space:nowrap}
+</style>
+<header>
+  <div class="top"><h1>Random font generator</h1><div><button id="back" aria-label="Previous font">Previous</button><button id="fwd" aria-label="Next font in history">Next</button><button id="save" aria-pressed="false">Keep</button></div></div>
+  <div id="name" class="f" aria-live="polite">Loading</div>
+  <p id="recipe">Fetching the base outlines…</p>
+  <div id="wall" class="f"></div>
+</header>
+
+<style>
+.dock{position:fixed;inset:auto 0 0;z-index:5;display:flex;justify-content:center;padding:14px 16px max(16px,env(safe-area-inset-bottom,0px));pointer-events:none}
+#go{pointer-events:auto;width:min(460px,100%);min-height:64px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font-size:21px;font-weight:600;box-shadow:0 0 0 4px var(--bg);transition:transform .12s}
+#go:hover{transform:translateY(-2px)}#go:active{transform:translateY(2px) scale(.985)}
+</style>
+<div class="dock"><button id="go">Generate a new font</button></div>
+
+<style>
+#text{width:100%;min-height:150px;resize:vertical;border:0;border-block:1.5px solid var(--ink);border-radius:0;background:transparent;line-height:1.4;padding:14px 0;display:block}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.row label{display:flex;align-items:center;gap:10px;flex:1 1 240px}
+.quick{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<section>
+  <div class="row"><h2 style="flex:2 1 240px">Try your own text</h2><label for="size">Size <input id="size" type="range" min="18" max="160" value="56"></label></div>
+  <textarea id="text" class="f" dir="auto" spellcheck="false" aria-label="Your text"></textarea>
+  <div class="quick" id="quick"></div>
+  <p id="textnote" role="status" style="margin:10px 0 0;min-height:1.5em"></p>
+</section>
+
+<style>
+#langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:0 24px}
+#langs div{border-top:1.5px solid var(--line);padding:8px 0 12px;font-size:14px}#langs b{display:block;font-weight:400;font-size:34px;line-height:1.7;white-space:nowrap;overflow:hidden}
+</style>
+<section><h2>One style, every script</h2><p>Each language written in its own script, all redrawn with the same recipe.</p><div id="langs"></div></section>
+
+<style>
+#knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 32px}
+.k{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:12px;align-items:center;border-top:1.5px solid var(--line);padding:6px 0}
+.k select{width:100%;padding:0 8px}.k button{padding:0 6px;font-size:14px}
+</style>
+<section><h2>Adjust it</h2><p>Lock what you like, and the button will only change the rest.</p><div id="knobs"></div></section>
+
+<style>
+#cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));border:solid var(--line);border-width:1.5px 0 0 1.5px;margin-top:14px}
+#cells button{border:solid var(--line);border-width:0 1.5px 1.5px 0;border-radius:0;height:72px;padding:0;font-size:32px;line-height:70px;overflow:hidden;white-space:nowrap}
+#block{flex:3 1 260px;width:100%}#jump{flex:1 1 150px;min-height:44px;border:1.5px solid var(--ink);border-radius:8px;background:transparent;padding:0 12px}
+#jump::placeholder{color:inherit;opacity:.7}
+</style>
+<section>
+  <h2>Browse all <span id="total">149,737</span> characters</h2>
+  <p id="cellnote" role="status">Choose a block. Press a character to copy it.</p>
+  <div class="row" style="gap:8px"><select id="block" aria-label="Unicode block"></select><input id="jump" placeholder="Find: ж or U+0416" aria-label="Find a character or code"><button id="pp">Back</button><button id="pn">More</button></div>
+  <div id="cells" class="cf"></div>
+</section>
+
+<style>
+#packs{border-bottom:1.5px solid var(--line)}
+.p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center;border-top:1.5px solid var(--line);padding:12px 0}
+.p b{font-size:19px;font-weight:600}.p span{display:block;font-size:15px}.p button{min-width:130px}
+#kept{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}#kept button{height:auto;padding:12px 16px;text-align:start}#kept small{display:block;font-size:14px}
+</style>
+<section>
+  <h2>Download the font</h2>
+  <p>A font file can hold at most 65,535 shapes and Unicode has more than twice that, so the family comes in parts. Install the first for most languages, and add the others when you need them. Free to use, commercially too, under the SIL Open Font License.</p>
+  <p id="dlnote" role="status"></p>
+  <div id="packs"></div>
+</section>
+<section id="keptbox" hidden><h2>Kept fonts</h2><p>Stored in this browser.</p><div id="kept"></div></section>
+<section><p style="font-size:14px;margin:0">Letter skeletons come from the Noto fonts and Go Noto Universal (SIL Open Font License), rare Chinese characters from Jigmo (CC0), and a few leftover symbols from GNU Unifont. Covers every visible character in Unicode 15.1.</p></section>
+
+<script>
+{
+const $ = i => document.getElementById(i), root = document.documentElement;
+const el = (t, o = {}, ...kids) => { const e = Object.assign(document.createElement(t), o); e.append(...kids); return e; };
+const num = n => n.toLocaleString('en-US');
+
+/* ---------- fixed content ---------- */
+const WALL = ['a', 'ж', 'Ω', 'ع', 'अ', '永', 'あ', '한', 'ก', 'ש', 'ქ', 'Ֆ', 'አ', 'த', '&', '7', '?', '€'];
+const LANGS = [['English', 'English'], ['Беларуская', 'Belarusian'], ['Русский', 'Russian'], ['Українська', 'Ukrainian'], ['Ελληνικά', 'Greek'], ['العربية', 'Arabic'], ['فارسی', 'Persian'], ['עברית', 'Hebrew'], ['हिन्दी', 'Hindi'], ['বাংলা', 'Bengali'], ['ਪੰਜਾਬੀ', 'Punjabi'], ['ગુજરાતી', 'Gujarati'], ['தமிழ்', 'Tamil'], ['తెలుగు', 'Telugu'], ['ಕನ್ನಡ', 'Kannada'], ['മലയാളം', 'Malayalam'], ['සිංහල', 'Sinhala'], ['中文', 'Chinese'], ['日本語', 'Japanese'], ['한국어', 'Korean'], ['ไทย', 'Thai'], ['ລາວ', 'Lao'], ['မြန်မာ', 'Burmese'], ['ខ្មែរ', 'Khmer'], ['བོད་ཡིག', 'Tibetan'], ['ქართული', 'Georgian'], ['Հայերեն', 'Armenian'], ['አማርኛ', 'Amharic'], ['ދިވެހި', 'Dhivehi'], ['ᏣᎳᎩ', 'Cherokee'], ['ᐃᓄᒃᑎᑐᑦ', 'Inuktitut'], ['ⵜⴰⵎⴰⵣⵉⵖⵜ', 'Tamazight'], ['ߒߞߏ', 'N’Ko'], ['ꦧꦱꦗꦮ', 'Javanese'], ['ꆈꌠꉙ', 'Yi'], ['ܣܘܪܝܝܐ', 'Syriac']];
+const TEXTS = { 'Latin': 'The quick brown fox jumps over the lazy dog 0123456789', 'Cyrillic': 'Съешь ещё этих мягких французских булок, да выпей чаю', 'Accents': 'Crème brûlée, smørrebrød, żółć, čeština, Tiếng Việt', 'Mixed': 'Hello Привет Γειά مرحبا नमस्ते 你好 こんにちは 안녕', 'Symbols': '€ £ ₽ ₿ ∑ √ ∞ ≈ ★ ♥ ♫ ☂ ✈ 😀 🚀 🌍', 'Ancient': '𓀀𓁐𓃭𓆣 𒀀𒁀𒂊 𐤀𐤁𐤂 ᚠᚢᚦᚨᚱᚲ 𐌰𐌱𐌲' };
+const PACKS = [['world', 'World', 'Latin, Cyrillic, Greek, Arabic, Hebrew, Indic, Southeast Asian, African, symbols, emoji'], ['cjk', 'East Asia', 'Chinese, Japanese, Korean'], ['historic', 'Historic', 'Hieroglyphs, cuneiform, Tangut and other ancient or rare scripts, notation'], ['sign', 'SignWriting', 'Sutton SignWriting for sign languages'], ['rare1', 'Rare Han 1', 'Chinese characters found in old texts and names'], ['rare2', 'Rare Han 2', 'More of the same'], ['rare3', 'Rare Han 3', 'The newest and rarest additions']];
+const COLORS = [['#ffd23f', '#1c1503'], ['#ff6b4a', '#24060a'], ['#8fd3ff', '#04183a'], ['#ffb3d1', '#3d0327'], ['#c9f24b', '#152003'], ['#f4f1ea', '#141414'], ['#c8b6ff', '#1a0b45'], ['#5fe0c0', '#02241f'], ['#ff9f1c', '#2a1000'], ['#ff8fa3', '#30000d'], ['#ffffff', '#1222b5'], ['#e8d5b0', '#5a0f1c']];
+
+/* ---------- recipe ---------- */
+const R = Math.random, pick = a => a[R() * a.length | 0], rr = (a, b) => a + R() * (b - a), bell = () => (R() + R()) - 1;
+const KN = [
+  ['weight', 'Weight', -1, 1, .05], ['width', 'Width', .7, 1.45, .05], ['slant', 'Slant', -12, 20, 1], ['contrast', 'Contrast', -1, 1, .1],
+  ['xheight', 'x-height', .84, 1.18, .02], ['balance', 'Top or bottom', -.8, .8, .1], ['spacing', 'Spacing', -20, 90, 5], ['wobble', 'Unevenness', 0, 1, .05],
+  ['cornerSize', 'Corner size', 10, 80, 5],
+  ['base', 'Skeleton', { sans: 'Sans', serif: 'Serif' }], ['curves', 'Curves', { smooth: 'Smooth', faceted: 'Faceted' }],
+  ['corner', 'Corners', { sharp: 'Sharp', round: 'Rounded', chamfer: 'Cut off', spur: 'Flared', scoop: 'Scooped' }],
+  ['texture', 'Uneven like', { wavy: 'Waves', rough: 'Torn paper' }],
+  ['finish', 'Fill', { solid: 'Solid', outline: 'Outline', pixel: 'Pixels', stripes: 'Stripes', cut: 'Sliced' }]];
+const SYL = 'ba be bo da de do fa fe fi ga go ha ka ke ki ko la le li lo lu ma me mi mo mu na ne ni no nu pa pe po ra re ri ro ru sa se si so ta te ti to tu va ve vi vo wa ya yo za ze zo'.split(' ');
+const END = ['', '', 'n', 'r', 'l', 'x', 'nd', 'sk', 'lt', 'rn', 's', 'm'];
+const newName = () => { const n = 2 + (R() < .4), s = Array.from({ length: n }, () => pick(SYL)).join('') + pick(END); return s[0].toUpperCase() + s.slice(1); };
+function randomRecipe(old, lock) {
+  const finish = pick(['solid', 'solid', 'solid', 'solid', 'solid', 'solid', 'outline', 'pixel', 'stripes', 'cut']);
+  const p = {
+    seed: R() * 1e9 | 0, name: newName(), color: 0,
+    base: R() < .5 ? 'sans' : 'serif', weight: finish === 'outline' ? rr(.3, 1) : rr(-1, 1), contrast: R() < .4 ? 0 : rr(-1, 1),
+    width: R() < .3 ? 1 : rr(.7, 1.45), slant: R() < .62 ? 0 : R() < .85 ? rr(5, 20) : rr(-12, -4), xheight: 1 + bell() * .16,
+    balance: R() < .75 ? 0 : rr(-.8, .8), spacing: R() < .55 ? 0 : rr(-15, 80),
+    curves: R() < .82 ? 'smooth' : 'faceted', corner: pick(['sharp', 'sharp', 'round', 'round', 'chamfer', 'spur', 'spur', 'scoop']), cornerSize: rr(20, 80),
+    wobble: R() < .72 ? 0 : rr(.25, 1), texture: pick(['wavy', 'rough']), finish,
+    line: rr(16, 34), cell: rr(36, 58), cutAt: rr(200, 400), cutGap: rr(20, 60), cutShift: R() < .5 ? 0 : rr(-70, 70)
+  };
+  for (const [k, , a, , step] of KN) if (step) p[k] = +(a + Math.round((p[k] - a) / step) * step).toFixed(3);
+  do p.color = R() * COLORS.length | 0; while (old && p.color === old.color);
+  if (old) for (const k of lock) p[k] = old[k];
+  return p;
+}
+function describe(p) {
+  const w = p.weight, a = [];
+  a.push(w < -.6 ? 'Hairline' : w < -.2 ? 'Light' : w < .25 ? 'Regular' : w < .65 ? 'Bold' : 'Black');
+  if (p.width < .85) a.push('narrow'); else if (p.width > 1.18) a.push('wide');
+  if (Math.abs(p.contrast) > .4) a.push(p.contrast > 0 ? 'high-contrast' : 'reverse-contrast');
+  if (p.slant > 2) a.push('slanted'); if (p.slant < -2) a.push('back-slanted');
+  if (p.curves === 'faceted') a.push('faceted');
+  let s = a.join(', ') + ' ' + p.base; const x = [];
+  if (p.corner !== 'sharp') x.push({ round: 'rounded', chamfer: 'cut-off', spur: 'flared', scoop: 'scooped' }[p.corner] + ' corners');
+  if (p.wobble) x.push(p.texture === 'wavy' ? 'wavy edges' : 'torn edges');
+  if (p.finish !== 'solid') x.push({ outline: 'an outline fill', pixel: 'pixel blocks', stripes: 'horizontal stripes', cut: 'a slice through the middle' }[p.finish]);
+  return s + (x.length ? ' with ' + x.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + '.';
+}
+
+/* ---------- engine in a worker, or on the page if workers are blocked ---------- */
+let workers = null, local = {}, seq = 0;   // one worker for the instant preview, one for big files
+ const wait = new Map();
+async function startEngine() {
+  const src = await (await fetch('engine.js')).text(), url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  const open = () => new Promise((ok, no) => {
+    const w = new Worker(url), id = ++seq;
+    w.onmessage = ({ data }) => { const q = wait.get(data.id); if (!q) return; if (data.progress != null) return q.progress && q.progress(data.progress); wait.delete(data.id); data.error ? q.no(Error(data.error)) : q.ok(data); };
+    w.onerror = e => { no(e); for (const [k, q] of wait) if (q.w === w) { q.no(Error('The font engine stopped. Reload the page.')); wait.delete(k); } };
+    wait.set(id, { ok: () => ok(w), no, w }); w.postMessage({ id, do: 'drop', pack: '-' }); setTimeout(() => no(Error('slow')), 6000);
+  });
+  try { workers = await Promise.all([open(), open()]);
+  } catch (e) { workers = null; await new Promise((ok, no) => document.head.append(el('script', { src: 'engine.js', onload: ok, onerror: no }))); }
+}
+async function call(msg, transfer, progress) {
+  if (workers) return new Promise((ok, no) => { const id = ++seq, w = workers[msg.pack.startsWith('p-') ? 0 : 1]; wait.set(id, { ok, no, progress, w }); w.postMessage({ ...msg, id, progress: !!progress }, transfer || []); });
+  if (msg.do === 'load') { local[msg.pack] = FontEngine.parse(msg.buf); return { cps: [...local[msg.pack].cmap.keys()] }; }
+  if (msg.do === 'drop') { delete local[msg.pack]; return {}; }
+  const f = local[msg.pack], keep = msg.cps && new Set([0, ...msg.cps.map(c => f.cmap.get(c)).filter(g => g != null)]);
+  return { buf: FontEngine.generate(f, msg.p, { keep, family: msg.family, note: msg.note }).buffer };
+}
+const loaded = {};
+const load = (pack, say, list) => loaded[pack] ||= (async () => {
+  const r = await fetch('base/' + pack + '.ttf'); if (!r.ok) throw Error('Could not load ' + pack);
+  const parts = []; let n = 0; const rd = r.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; say && say(n); }
+  const u = new Uint8Array(n); n = 0; for (const x of parts) { u.set(x, n); n += x.length; }
+  return call({ do: 'load', pack, buf: u.buffer, list }, [u.buffer]);
+})().catch(e => { delete loaded[pack]; throw e; });
+
+/* ---------- state ---------- */
+let hist = [], at = -1, lock = new Set(), map = null, preCps = new Set(), P = null, kept = [];
+try { kept = JSON.parse(localStorage.getItem('fontgen-kept') || '[]'); } catch (e) {}
+const store = () => { try { localStorage.setItem('fontgen-kept', JSON.stringify(kept)); } catch (e) {} };
+const real = (pack, p) => pack === 'world' && p.base === 'serif' ? 'serif' : pack;
+let faceNo = 0; const faces = {};
+async function face(slot, buf) {
+  const n = 'g' + slot + (++faceNo), f = new FontFace(n, buf); await f.load(); document.fonts.add(f);
+  return { n, f };
+}
+const retire = list => setTimeout(() => list.forEach(x => document.fonts.delete(x.f)), 400);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- drawing ---------- */
+let busy = false, again = false, extra = [];
+async function draw() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    do {
+      again = false; const p = clone(P);
+      const bufs = await Promise.all([call({ do: 'gen', pack: p.base === 'serif' ? 'p-serif' : 'p-world', p }), call({ do: 'gen', pack: 'p-cjk', p })]);
+      const next = [await face('w', bufs[0].buf), await face('c', bufs[1].buf)], old = faces.main || [];
+      faces.main = next; setFF(); paint(p); retire(old);
+    } while (again);
+  } catch (e) { $('recipe').textContent = 'Something went wrong while drawing: ' + e.message; }
+  busy = false; later();
+}
+function setFF() {
+  const q = l => l.map(x => x.n).join(',');
+  root.style.setProperty('--ff', q(faces.main));
+  $('text').style.fontFamily = [q(faces.main), extra.length ? q(extra) : '', 'Onest', 'sans-serif'].filter(Boolean).join(',');
+}
+function paint(p) {
+  root.style.setProperty('--a', COLORS[p.color][0]); root.style.setProperty('--b', COLORS[p.color][1]);
+  const n = $('name'); n.textContent = p.name; n.style.fontSize = ''; n.style.width = 'max-content';
+  const w = n.offsetWidth, max = n.parentElement.clientWidth - 2 * parseFloat(getComputedStyle(n.parentElement).paddingLeft);
+  n.style.fontSize = Math.min(230, innerWidth * .24, parseFloat(getComputedStyle(n).fontSize) * max / w * .98) + 'px'; n.style.width = '';
+  $('recipe').textContent = describe(p);
+  $('back').disabled = at <= 0; $('fwd').disabled = at >= hist.length - 1;
+  const k = kept.some(x => x.seed === p.seed && JSON.stringify(x) === JSON.stringify(P)); $('save').setAttribute('aria-pressed', k); $('save').textContent = k ? 'Kept' : 'Keep';
+  for (const [key, , a, , step] of KN) $('k-' + key).value = p[key];
+  $('dlnote').textContent = '';
+}
+let lt = 0; const later = () => { clearTimeout(lt); lt = setTimeout(() => { exotic(); cells(); }, 350); };
+
+/* text that needs more than the quick preview set */
+const packOf = c => { let a = 0, b = map.r.length - 1; while (a <= b) { const m = a + b >> 1, r = map.r[m]; if (c < r[0]) b = m - 1; else if (c > r[1]) a = m + 1; else return r[2]; } return -1; };
+let xrun = 0;
+async function exotic() {
+  if (!map) return; const id = ++xrun, need = new Map();
+  for (const ch of $('text').value) { const c = ch.codePointAt(0); if (c < 33 || preCps.has(c)) continue; const k = packOf(c); if (k < 0) continue; if (!need.has(k)) need.set(k, []); need.get(k).push(c); }
+  if (!need.size) { if (extra.length) { retire(extra); extra = []; setFF(); } $('textnote').textContent = ''; return; }
+  const p = clone(P), out = [];
+  try {
+    for (const [k, cps] of need) {
+      const name = PACKS[k][0], b = real(name, p);
+      $('textnote').textContent = 'Drawing the extra characters in your text…';
+      await load(b); if (id !== xrun) return;
+      const shaped = (name === 'world' || name === 'historic') && !cps.every(c => /[\p{S}\p{P}\p{N}\p{Script=Egyp}\p{Script=Xsux}\p{Script=Runr}]/u.test(String.fromCodePoint(c)));      // joined and stacked scripts need the whole set
+      const r = await call({ do: 'gen', pack: b, p, cps: shaped ? null : cps }); if (id !== xrun) return;
+      out.push(await face('x', r.buf));
+    }
+    if (id !== xrun) return retire(out);
+    retire(extra); extra = out; setFF(); $('textnote').textContent = '';
+  } catch (e) { if (id === xrun) $('textnote').textContent = 'Some characters could not be drawn: ' + e.message; }
+}
+
+/* ---------- character browser ---------- */
+const PER = 160; let bi = 0, page = 0, list = [], crun = 0, cf = [], seen = false;
+const listBlock = i => { const [, a, b] = map.b[i], o = []; for (const r of map.r) { if (r[1] < a) continue; if (r[0] > b) break; for (let c = Math.max(a, r[0]); c <= Math.min(b, r[1]); c++) o.push(c); } return o; };
+const hex = c => 'U+' + c.toString(16).toUpperCase().padStart(4, '0');
+async function cells() {
+  if (!map || !seen) return; const id = ++crun, cps = list.slice(page * PER, page * PER + PER), p = clone(P), by = new Map();
+  $('pp').disabled = page === 0; $('pn').disabled = (page + 1) * PER >= list.length;
+  for (const c of cps) { const k = packOf(c); if (!by.has(k)) by.set(k, []); by.get(k).push(c); }
+  const out = [];
+  try {
+    for (const [k, l] of by) {
+      const b = real(PACKS[k][0], p);
+      if (!loaded[b]) $('cellnote').textContent = 'Loading ' + PACKS[k][1] + '…';
+      await load(b, n => { if (id === crun) $('cellnote').textContent = `Loading ${PACKS[k][1]}: ${(n / 1e6).toFixed(1)} MB`; }); if (id !== crun) return;
+      const r = await call({ do: 'gen', pack: b, p, cps: l }); if (id !== crun) return;
+      out.push(await face('b', r.buf));
+    }
+    if (id !== crun) return retire(out);
+    $('cells').style.fontFamily = out.map(x => x.n).join(',') + ',sans-serif'; retire(cf); cf = out;
+    $('cells').replaceChildren(...cps.map(c => { const s = String.fromCodePoint(c), m = /\p{M}/u.test(s); return el('button', { textContent: (m ? '\u00a0' : '') + s, title: hex(c), ariaLabel: hex(c) + ' ' + s, onclick: () => copy(s, c) }); }));
+    $('cellnote').textContent = `${num(page * PER + 1)} to ${num(page * PER + cps.length)} of ${num(list.length)} in ${map.b[bi][0]}. Press a character to copy it.`;
+  } catch (e) { if (id === crun) $('cellnote').textContent = 'These characters could not be drawn: ' + e.message; }
+}
+const copy = (s, c) => navigator.clipboard.writeText(s).then(() => $('cellnote').textContent = `Copied ${s} (${hex(c)})`, () => $('cellnote').textContent = `${s} is ${hex(c)}`);
+const openBlock = (i, pg = 0) => { bi = i; page = pg; $('block').value = i; list = listBlock(i); cells(); };
+
+/* ---------- actions ---------- */
+function show(p, add) { P = clone(p); if (add) { hist = hist.slice(0, at + 1); hist.push(clone(P)); if (hist.length > 200) hist.shift(); at = hist.length - 1; } draw(); }
+const go = () => { if (P) show(randomRecipe(P, lock), true); };
+const step = d => { if (hist[at + d]) { at += d; show(hist[at]); } };
+$('go').onclick = go; $('back').onclick = () => step(-1); $('fwd').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); go(); } });
+$('save').onclick = () => { const s = JSON.stringify(P), i = kept.findIndex(x => JSON.stringify(x) === s); if (i < 0) kept.unshift(clone(P)); else kept.splice(i, 1); store(); drawKept(); paint(P); };
+function drawKept() { $('keptbox').hidden = !kept.length; $('kept').replaceChildren(...kept.map(p => el('button', { onclick: () => { show(p, true); scrollTo({ top: 0, behavior: 'smooth' }); } }, el('b', { textContent: p.name }), el('small', { textContent: describe(p) })))); }
+
+for (const [k, label, a, b, s] of KN) {
+  const c = s ? el('input', { type: 'range', min: a, max: b, step: s, id: 'k-' + k }) : el('select', { id: 'k-' + k }, ...Object.entries(a).map(([v, t]) => el('option', { value: v, textContent: t })));
+  c.oninput = () => { if (!P) return; P[k] = s ? +c.value : c.value; hist[at] = clone(P); draw(); };
+  const L = el('button', { textContent: 'Lock', ariaLabel: 'Lock ' + label }); L.setAttribute('aria-pressed', 'false');
+  L.onclick = () => { lock.has(k) ? lock.delete(k) : lock.add(k); const on = lock.has(k); L.setAttribute('aria-pressed', on); L.textContent = on ? 'Locked' : 'Lock'; };
+  $('knobs').append(el('div', { className: 'k' }, el('label', { htmlFor: 'k-' + k, textContent: label }), c, L));
+}
+$('wall').append(...WALL.map(t => el('span', { textContent: t })));
+$('langs').append(...LANGS.map(([t, n]) => el('div', {}, el('b', { className: 'f', textContent: t, dir: 'auto', style: 'text-align:left' }), n)));
+$('text').value = TEXTS.Mixed;
+const size = () => $('text').style.fontSize = $('size').value + 'px'; $('size').oninput = size; size();
+let tt = 0; $('text').oninput = () => { clearTimeout(tt); tt = setTimeout(exotic, 250); };
+$('quick').append(...Object.entries(TEXTS).map(([k, v]) => el('button', { textContent: k, onclick: () => { $('text').value = v; exotic(); } })));
+
+/* downloads */
+let dl = null; const dlBtns = [];
+PACKS.forEach(([k, n, d], i) => {
+  const b = el('button', { textContent: 'Get TTF' }), info = el('span', { textContent: d });
+  b.onclick = async () => {
+    const p = clone(P), family = p.name + (i ? ' ' + n : ''); dlBtns.forEach(x => x.disabled = true);
+    const say = t => $('dlnote').textContent = t;
+    try {
+      const src = real(k, p);
+      b.textContent = 'Loading'; await load(src, z => b.textContent = (z / 1e6).toFixed(0) + ' MB'); b.textContent = 'Drawing';
+      const r = await call({ do: 'gen', pack: src, p, family, note: 'Style seed ' + p.seed + '.' }, null, v => b.textContent = Math.round(v * 100) + '%');
+      b.textContent = 'Saving';
+      await dl.save({ filename: family.replace(/ /g, '-') + '.ttf', data: new Blob([r.buf], { type: 'font/ttf' }) }); say(`Saved ${family} (${(r.buf.byteLength / 1e6).toFixed(1)} MB). Open the file to install it.`);
+      if (i > 1) { delete loaded[src]; call({ do: 'drop', pack: src }); }
+    } catch (e) { say(e.code === 'declined' ? 'Download cancelled.' : e.code === 'rate_limited' ? 'A download is already waiting for your answer. Try again in a moment.' : 'The font could not be saved here: ' + e.message); }
+    b.textContent = 'Get TTF'; dlBtns.forEach(x => x.disabled = false);
+  };
+  b.disabled = true; b.setAttribute('aria-label', 'Download ' + n); dlBtns.push(b);
+  $('packs').append(el('div', { className: 'p' }, el('div', {}, el('b', { textContent: n }), info), b));
+});
+/* plain web page: save through a temporary link */
+const linkSave = { save: async ({ filename, data }) => { const a = el('a', { href: URL.createObjectURL(data), download: filename }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
+(async () => { if (!window.claude) dl = linkSave; else try { dl = await window.claude.use?.('downloads'); } catch (e) {} if (dl) dlBtns.forEach(b => b.disabled = false); else $('dlnote').textContent = 'Downloads are not available in this view. Open the page on claude.ai while signed in.'; })();
+
+/* ---------- start ---------- */
+async function start(d) {
+  drawKept(); let first = d && d.P; if (d && d.text != null) $('text').value = d.text;
+  try {
+    await startEngine();
+    let a = 0, b = 0; const say = () => $('recipe').textContent = `Fetching the base outlines: ${((a + b) / 1e6).toFixed(1)} of 1.2 MB`;
+    const [w, c] = await Promise.all([load('p-world', n => { a = n; say(); }, true), load('p-cjk', null, true), load('p-serif', n => { b = n; say(); })]);
+    preCps = new Set([...w.cps, ...c.cps]);
+    show(first || randomRecipe(null, lock), true);
+    map = await (await fetch('base/map.json')).json();
+    $('total').textContent = num(map.n);
+    document.querySelectorAll('.p span').forEach((s, i) => s.textContent = `${num(map.c[i])} characters. ${PACKS[i][2]}`);
+    $('block').append(...map.b.map((x, i) => el('option', { value: i, textContent: `${x[0]} (${num(x[3])})` })));
+    openBlock(map.b.findIndex(x => x[0] === 'Cyrillic')); exotic();
+    const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { seen = true; io.disconnect(); cells(); } }, { rootMargin: '300px' }); io.observe($('cells'));
+  } catch (e) { $('recipe').textContent = 'The generator could not start: ' + (e.message || e) + '. Reload the page to try again.'; }
+}
+$('block').onchange = () => openBlock(+$('block').value);
+$('pp').onclick = () => { page--; cells(); }; $('pn').onclick = () => { page++; cells(); };
+$('jump').onchange = () => {
+  const v = $('jump').value.trim(); if (!v || !map) return;
+  const m = v.match(/^(?:u\+|0x)([0-9a-f]{1,6})$/i), c = m ? parseInt(m[1], 16) : v.codePointAt(0), i = map.b.findIndex(b => c >= b[1] && c <= b[2]);
+  if (i < 0 || packOf(c) < 0) { $('cellnote').textContent = 'That character is not in Unicode 15.1 or has no visible shape.'; return; }
+  const l = listBlock(i); openBlock(i, l.indexOf(c) / PER | 0);
+};
+addEventListener('resize', () => P && paint(P));
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ P, text: $('text').value }));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
