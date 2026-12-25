@@ -12,6 +12,7 @@ It runs entirely in the browser as a static page, with no build step and no serv
 
 - **Covers 149,737 characters**, every visible one in Unicode 15.1: Latin, Cyrillic, Arabic, Indic scripts, Chinese, Japanese, Korean, emoji, hieroglyphs, SignWriting and more, all in the same style.
 - **Fourteen controls**: weight, width, slant, contrast, x-height, corners, fill (solid, outline, pixels, stripes, sliced) and others. Lock the ones you like and the button changes only the rest.
+- **Website kit**: one ZIP with Regular, Bold, Italic and Bold Italic in WOFF2, plus ready-made CSS.
 - **Try your own text**, or browse all characters by Unicode block.
 - **History and kept fonts**, stored in your browser.
 
@@ -41,9 +42,20 @@ A font file can hold at most 65,535 glyphs, so each family comes in seven parts.
 
 Press **Get TTF** next to a part, then open the saved file to install it.
 
+## Use a font on a website
+
+Choose the scripts you need and press **Download website kit**. The ZIP contains:
+
+- `fonts/`: Regular, Bold, Italic and Bold Italic in WOFF2, split by script. Browsers download only the files a page uses.
+- A CSS file with every `@font-face` rule, and a resized system font that limits layout shift while the font loads.
+- `demo.html`, which shows all four styles and the code to add to your site.
+- `LICENSE.txt`, to keep next to the fonts.
+
+The style on screen keeps its look and becomes the matching one of the four. A heavy slanted design, for example, becomes the Bold Italic, and the other three are drawn to match. Italics are slanted letters, not separate cursive shapes. Chinese, Japanese and Korean are not in the kit.
+
 ## How it works
 
-[engine.js](engine.js) parses a base font, moves and restyles every outline point, and writes a new TrueType file with matching metrics, kerning and mark positions. It runs in Web Workers and has no dependencies. [index.html](index.html) holds the interface and the recipes. `base/` holds the packs, small `p-*.ttf` files for the instant preview, and `map.json`, which says which pack has each character.
+[engine.js](engine.js) parses a base font, moves and restyles every outline point, and writes a new TrueType file with matching metrics, kerning and mark positions. It runs in Web Workers and has no dependencies. [webfont.mjs](webfont.mjs) builds the website kit with two bundled tools in `vendor/`: HarfBuzz to split fonts and woff2-encoder to compress them. [index.html](index.html) holds the interface and the recipes. `base/` holds the packs, small `p-*.ttf` files for the instant preview, and `map.json`, which says which pack has each character.
 
 ## Privacy
 

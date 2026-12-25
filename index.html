@@ -89,8 +89,17 @@ header{padding-top:18px}
 #packs{border-bottom:1.5px solid var(--line)}
 .p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center;border-top:1.5px solid var(--line);padding:12px 0}
 .p b{font-size:19px;font-weight:600}.p span{display:block;font-size:15px}.p button{min-width:130px}
+#scripts{border:0;padding:0;margin:0 0 16px}#scripts legend{padding:0;margin-bottom:4px}#scripts div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:0 16px}
+#scripts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#scripts input{width:20px;height:20px;margin:0;accent-color:var(--ink);flex:none}
 #kept{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}#kept button{height:auto;padding:12px 16px;text-align:start}#kept small{display:block;font-size:14px}
 </style>
+<section>
+  <h2>Use it on a website</h2>
+  <p>One ZIP with everything a modern site needs: Regular, Bold, Italic and Bold Italic as WOFF2, split by script so visitors only download what a page uses, plus the CSS, a demo page and the licence.</p>
+  <fieldset id="scripts"><legend>Latin with accents and Vietnamese is always included. Add other scripts:</legend><div></div></fieldset>
+  <button id="kit" disabled>Download website kit</button>
+  <p id="kitnote" role="status" style="margin:10px 0 0;min-height:1.5em"></p>
+</section>
 <section>
   <h2>Download the font</h2>
   <p>A font file can hold at most 65,535 shapes and Unicode has more than twice that, so the family comes in parts. Install the first for most languages, and add the others when you need them. Free to use, commercially too, under the SIL Open Font License.</p>
@@ -200,7 +209,7 @@ const retire = list => setTimeout(() => list.forEach(x => document.fonts.delete(
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- drawing ---------- */
-let busy = false, again = false, extra = [];
+let busy = false, again = false, extra = [], kitBusy = false;
 async function draw() {
   if (busy) { again = true; return; }
   busy = true;
@@ -228,7 +237,7 @@ function paint(p) {
   $('back').disabled = at <= 0; $('fwd').disabled = at >= hist.length - 1;
   const k = kept.some(x => x.seed === p.seed && JSON.stringify(x) === JSON.stringify(P)); $('save').setAttribute('aria-pressed', k); $('save').textContent = k ? 'Kept' : 'Keep';
   for (const [key, , a, , step] of KN) $('k-' + key).value = p[key];
-  $('dlnote').textContent = '';
+  $('dlnote').textContent = ''; if (!kitBusy) $('kitnote').textContent = '';
 }
 let lt = 0; const later = () => { clearTimeout(lt); lt = setTimeout(() => { exotic(); cells(); }, 350); };
 
@@ -323,9 +332,28 @@ PACKS.forEach(([k, n, d], i) => {
   b.disabled = true; b.setAttribute('aria-label', 'Download ' + n); dlBtns.push(b);
   $('packs').append(el('div', { className: 'p' }, el('div', {}, el('b', { textContent: n }), info), b));
 });
+/* website kit, built in its own worker by webfont.mjs */
+const SCRIPTS = [['cyrillic', 'Cyrillic', 1], ['greek', 'Greek', 1], ['arabic', 'Arabic'], ['hebrew', 'Hebrew'], ['devanagari', 'Devanagari (Hindi)'], ['bengali', 'Bengali'], ['gurmukhi', 'Gurmukhi (Punjabi)'], ['gujarati', 'Gujarati'], ['tamil', 'Tamil'], ['telugu', 'Telugu'], ['kannada', 'Kannada'], ['malayalam', 'Malayalam'], ['sinhala', 'Sinhala'], ['thai', 'Thai'], ['lao', 'Lao'], ['khmer', 'Khmer'], ['myanmar', 'Burmese'], ['georgian', 'Georgian'], ['armenian', 'Armenian'], ['ethiopic', 'Ethiopic (Amharic)']];
+$('scripts').querySelector('div').append(...SCRIPTS.map(([v, t, on]) => el('label', {}, el('input', { type: 'checkbox', value: v, checked: !!on }), t)));
+$('kit').onclick = async () => {
+  if (!P || kitBusy) return; kitBusy = true;
+  const b = $('kit'), p = clone(P), groups = [...$('scripts').querySelectorAll(':checked')].map(x => x.value), say = t => $('kitnote').textContent = t; let w;
+  b.disabled = true; b.textContent = 'Loading'; say('');
+  try {
+    const r = await new Promise((ok, no) => {
+      w = new Worker('webfont.mjs', { type: 'module' });
+      w.onerror = () => no(Error('the kit builder could not start in this browser'));
+      w.onmessage = ({ data }) => data.error ? no(Error(data.error)) : data.buf ? ok(data) : b.textContent = `Building ${Math.round(data.progress * 100)}%`;
+      w.postMessage({ p, groups });
+    });
+    await dl.save({ filename: r.slug + '-website-kit.zip', data: new Blob([r.buf], { type: 'application/zip' }) });
+    say(`Saved ${p.name} (${r.fonts} font files, ${(r.buf.byteLength / 1e6).toFixed(1)} MB). The style on screen is its ${r.shown}; the other three were drawn to match. Open demo.html in the ZIP to see how to add it to your site.`);
+  } catch (e) { say(e.code === 'declined' ? 'Download cancelled.' : 'The website kit could not be made: ' + e.message); }
+  w?.terminate(); kitBusy = false; b.disabled = false; b.textContent = 'Download website kit';
+};
 /* plain web page: save through a temporary link */
 const linkSave = { save: async ({ filename, data }) => { const a = el('a', { href: URL.createObjectURL(data), download: filename }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
-(async () => { if (!window.claude) dl = linkSave; else try { dl = await window.claude.use?.('downloads'); } catch (e) {} if (dl) dlBtns.forEach(b => b.disabled = false); else $('dlnote').textContent = 'Downloads are not available in this view. Open the page on claude.ai while signed in.'; })();
+(async () => { if (!window.claude) dl = linkSave; else try { dl = await window.claude.use?.('downloads'); } catch (e) {} if (dl) { dlBtns.forEach(b => b.disabled = false); $('kit').disabled = false; } else $('dlnote').textContent = 'Downloads are not available in this view. Open the page on claude.ai while signed in.'; })();
 
 /* ---------- start ---------- */
 async function start(d) {

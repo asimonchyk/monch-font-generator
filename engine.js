@@ -342,7 +342,7 @@ function fixGPOS(src, f, p, m) {
 /* ---------- names ---------- */
 const LICENSE = 'This Font Software is licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org';
 function nameTable(family, style, note) {
-  const ps = family.replace(/[^A-Za-z0-9]/g, '') + '-' + style;
+  const ps = family.replace(/[^A-Za-z0-9]/g, '') + '-' + style.replace(' ', '');
   const rec = [[0, 'Generated from Noto fonts (Copyright 2022 The Noto Project Authors, https://github.com/notofonts) and other open fonts. ' + note], [1, family], [2, style], [3, ps + ';1.0'], [4, family + (style === 'Regular' ? '' : ' ' + style)], [5, 'Version 1.000'], [6, ps], [13, LICENSE], [14, 'https://openfontlicense.org']];
   let len = 0; for (const r of rec) len += r[1].length * 2;
   const b = new Uint8Array(6 + rec.length * 12 + len), d = new DataView(b.buffer); let o = 6 + rec.length * 12, q = 0;
@@ -368,15 +368,15 @@ function generate(f, p, opt) {
     }
   }
   ld.setUint32(f.N * 4, o.n);
-  const T = { cmap: f.t.cmap, glyf: o.n ? o.b.subarray(0, o.n) : new Uint8Array(4), loca, hmtx: hm }, italic = Math.abs(p.slant) > 1;
-  if (!keep) { for (const k of ['GDEF', 'GSUB']) if (f.t[k]) T[k] = f.t[k]; if (f.t.GPOS) T.GPOS = fixGPOS(f.t.GPOS, f, p, m); }
+  const T = { cmap: f.t.cmap, glyf: o.n ? o.b.subarray(0, o.n) : new Uint8Array(4), loca, hmtx: hm }, italic = Math.abs(p.slant) > 1, bold = !!opt.bold;
+  if (!keep || opt.layout) { for (const k of ['GDEF', 'GSUB']) if (f.t[k]) T[k] = f.t[k]; if (f.t.GPOS) T.GPOS = fixGPOS(f.t.GPOS, f, p, m); }
   const cp = k => { const b = f.t[k].slice(); return [b, new DataView(b.buffer)]; };
-  let [b, d] = cp('head'); d.setUint32(8, 0); d.setUint16(16, 3); d.setInt16(36, X0); d.setInt16(38, Y0); d.setInt16(40, X1); d.setInt16(42, Y1); d.setUint16(44, italic ? 2 : 0); d.setInt16(50, 1); T.head = b;
+  let [b, d] = cp('head'); d.setUint32(8, 0); d.setUint16(16, 3); d.setInt16(36, X0); d.setInt16(38, Y0); d.setInt16(40, X1); d.setInt16(42, Y1); d.setUint16(44, (bold ? 1 : 0) | (italic ? 2 : 0)); d.setInt16(50, 1); T.head = b;
   [b, d] = cp('hhea'); d.setUint16(10, ma); d.setInt16(16, X1); d.setUint16(34, f.N); T.hhea = b;
   [b, d] = cp('maxp'); d.setUint16(6, mp); d.setUint16(8, mc); for (let i = 10; i < 32; i += 2) d.setUint16(i, i === 14 ? 1 : 0); T.maxp = b;
-  [b, d] = cp('OS/2'); d.setUint16(4, Math.round(Math.max(1, Math.min(9, 4 + p.weight * (p.weight > 0 ? 5 : 3))) * 1) * 100); d.setUint16(8, 0); d.setUint16(62, italic ? 0x81 : 0xC0); T['OS/2'] = b;
+  [b, d] = cp('OS/2'); d.setUint16(4, opt.weightClass || Math.round(Math.max(1, Math.min(9, 4 + p.weight * (p.weight > 0 ? 5 : 3))) * 1) * 100); d.setUint16(8, 0); d.setUint16(62, bold || italic ? 0x80 | (bold ? 0x20 : 0) | (italic ? 1 : 0) : 0xC0); T['OS/2'] = b;
   b = new Uint8Array(32); d = new DataView(b.buffer); d.setUint32(0, 0x30000); d.setInt32(4, Math.round(-p.slant * 65536)); d.setInt16(8, -100); d.setInt16(10, 50); T.post = b;
-  T.name = nameTable(opt.family || 'Generated', italic ? 'Italic' : 'Regular', opt.note || '');
+  T.name = nameTable(opt.family || 'Generated', [bold && 'Bold', italic && 'Italic'].filter(Boolean).join(' ') || 'Regular', opt.note || '');
   // assemble
   const tags = Object.keys(T).sort((a, c) => a < c ? -1 : 1); let n = 12 + tags.length * 16; for (const k of tags) n += T[k].length + 3 & ~3;
   const out = new Uint8Array(n), D = new DataView(out.buffer), e = Math.floor(Math.log2(tags.length));

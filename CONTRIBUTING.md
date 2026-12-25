@@ -14,6 +14,8 @@ Open an [issue](https://github.com/asimonchyk/monch-font-generator/issues) with 
 | --- | --- |
 | `index.html` | Interface, random recipes, character browser, downloads |
 | `engine.js` | Font parser, outline effects, TrueType writer |
+| `webfont.mjs` | Website kit: matching styles, splitting by script, CSS, ZIP |
+| `vendor/` | Bundled HarfBuzz subsetter and WOFF2 encoder, copied unchanged from npm |
 | `base/` | Base fonts and the character map |
 | `test/` | Engine tests |
 

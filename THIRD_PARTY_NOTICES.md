@@ -1,6 +1,6 @@
 # Third-party notices
 
-The code in this repository (`index.html`, `engine.js`, `test/`) is under the [MIT License](LICENSE). The font files in `base/` are not: they are modified versions of the open fonts below, converted to a common TrueType layout, merged and split into packs. They are distributed under the **SIL Open Font License 1.1**, and so is every font the generator produces.
+The code in this repository (`index.html`, `engine.js`, `webfont.mjs`, `test/`) is under the [MIT License](LICENSE). The font files in `base/` are not: they are modified versions of the open fonts below, converted to a common TrueType layout, merged and split into packs. They are distributed under the **SIL Open Font License 1.1**, and so is every font the generator produces.
 
 | Source | Used for | Licence |
 | --- | --- | --- |
@@ -13,6 +13,13 @@ The code in this repository (`index.html`, `engine.js`, `test/`) is under the [M
 "Noto" is a trademark of Google LLC. This project is not affiliated with Google, Adobe or the authors of these fonts.
 
 The page also loads the interface typeface [Onest](https://fonts.google.com/specimen/Onest) (SIL OFL 1.1) from Google Fonts. It is not included in this repository.
+
+## Bundled tools
+
+| Files in `vendor/` | Source | Licence |
+| --- | --- | --- |
+| `harfbuzz-subset.wasm` | [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) 1.6.4 | [MIT](vendor/harfbuzz-LICENSE.txt) |
+| `woff2-encoder.mjs` | [woff2-encoder](https://github.com/itskyedo/woff2-encoder) 2.0.0, which includes Google's WOFF2 and Brotli | [MIT](vendor/woff2-encoder-LICENSE.txt) |
 
 ## SIL Open Font License 1.1
 
